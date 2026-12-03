@@ -85,3 +85,43 @@ class TestTsite(Basetest):
         sql_backup.return_value.perform_backup.assert_called_once_with(
             database="examplewiki", full=True
         )
+
+    def testSiteSyncExcludesRCS(self):
+        """
+        the site sync leaves out RCS directories - the version history of
+        configuration files is host local and often readable by root only (#20)
+        """
+        from mwstools_backend.remote import Remote, RunConfig
+
+        remote = Remote.__new__(Remote)
+        remote.log = MagicMock()
+        cmds = []
+
+        def run(cmd, run_config=None):
+            cmds.append(cmd)
+            return MagicMock(returncode=0)
+
+        with (
+            patch.object(Remote, "get_file_stats", return_value=None),
+            patch.object(
+                Remote,
+                "prepare_target_directory",
+                return_value=MagicMock(returncode=0),
+            ),
+            patch.object(Remote, "run", side_effect=run),
+            patch.object(
+                Remote,
+                "run_cmds_as_single_cmd",
+                return_value=MagicMock(returncode=0),
+            ),
+        ):
+            remote.rsync(
+                source_path="source-host:/var/www/mediawiki/sites/wiki.example.com",
+                target_path="/var/www/mediawiki/sites/wiki.example.com",
+                marker_file=".sync_done",
+                message="wiki.example.com",
+                run_config=RunConfig(timeout=30, update=True),
+            )
+        rsync_cmds = [cmd for cmd in cmds if cmd.startswith("rsync ")]
+        self.assertEqual(1, len(rsync_cmds))
+        self.assertIn("--exclude=RCS/", rsync_cmds[0])

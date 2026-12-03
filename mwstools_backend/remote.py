@@ -215,7 +215,9 @@ class RunConfig:
     ignore_container: bool = False
     # options for multi command handling
     stop_on_error: bool = True  # if True do not continue when an error occurs
-    as_single_cmd: bool = False  # if True combine all commands with ';' separator to a single long command
+    as_single_cmd: bool = (
+        False  # if True combine all commands with ';' separator to a single long command
+    )
     # options for rsync and sudo viatemp
     update: bool = False  # update: Force update even if sentinel_file exists
     uid: Optional[int] = None  # User ID for ownership
@@ -561,9 +563,10 @@ class Remote:
                 proc = self.run_cmds_as_single_cmd(pre_perm_cmds)
         if proc.returncode == 0:
             timeout = run_config.timeout if run_config else 30
-            rsync_cmd = (
-                f"rsync -avz --no-perms --omit-dir-times --timeout={timeout} {source_path}/* {target_path}"
-            )
+            # RCS directories hold the host local version history of
+            # configuration files, often readable by root only - they are
+            # not part of a copy (#20)
+            rsync_cmd = f"rsync -avz --no-perms --omit-dir-times --exclude=RCS/ --timeout={timeout} {source_path}/* {target_path}"
             print(f"⚙️ {rsync_cmd}")
             proc = self.run(rsync_cmd, run_config=run_config)
 
@@ -582,9 +585,7 @@ class Remote:
         message = f"synching {message}"
         if not success:
             # surface the real rsync error instead of swallowing it (closes #8)
-            message += (
-                f" failed (rc={proc.returncode})\n{proc.stdout}\n{proc.stderr}"
-            )
+            message += f" failed (rc={proc.returncode})\n{proc.stdout}\n{proc.stderr}"
         self.log.log(status, "sync", message)
 
         return proc
