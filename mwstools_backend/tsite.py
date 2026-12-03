@@ -388,6 +388,14 @@ class TransferTask:
         result = False
         print("SQL Backup check ...")
         wiki = self.get_wiki_sql()
+        # no database name means the settings of the source site could not
+        # be read - there is nothing to back up or transfer (#19)
+        if not wiki.database_setting:
+            print(
+                f"❌ no $wgDBname for {wiki.hostname} from {wiki.localSettings}"
+                f" - check sitedir of the source server {self.source.hostname}"
+            )
+            return False
 
         source_age = Checks.check_age(self.source.remote, self.source_backup_path)
         target_age = Checks.check_age(self.target.remote, self.target_backup_path)
@@ -399,7 +407,9 @@ class TransferTask:
             print(f"❌ no {self.source_backup_path} — creating now")
             sql_backup = SqlBackup(
                 backup_host=self.source.remote.host,
-                backup_path=self.source.sql_backup_path,
+                backup_dir=self.source.sql_backup_path,
+                mysql_root_script=self.source.mysql_root_script,
+                mysql_dump_script=self.source.mysql_dump_script,
                 debug=self.debug,
                 progress=self.progress,
             )
