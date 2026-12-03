@@ -86,12 +86,11 @@ class TestTsite(Basetest):
             database="examplewiki", full=True
         )
 
-    def testSiteSyncExcludesRCS(self):
+    def get_rsync_cmd(self, run_config) -> str:
         """
-        the site sync leaves out RCS directories - the version history of
-        configuration files is host local and often readable by root only (#20)
+        get the rsync command of a site sync without touching any server
         """
-        from mwstools_backend.remote import Remote, RunConfig
+        from mwstools_backend.remote import Remote
 
         remote = Remote.__new__(Remote)
         remote.log = MagicMock()
@@ -120,8 +119,31 @@ class TestTsite(Basetest):
                 target_path="/var/www/mediawiki/sites/wiki.example.com",
                 marker_file=".sync_done",
                 message="wiki.example.com",
-                run_config=RunConfig(timeout=30, update=True),
+                run_config=run_config,
             )
         rsync_cmds = [cmd for cmd in cmds if cmd.startswith("rsync ")]
         self.assertEqual(1, len(rsync_cmds))
-        self.assertIn("--exclude=RCS/", rsync_cmds[0])
+        return rsync_cmds[0]
+
+    def testSiteSyncExcludesRCS(self):
+        """
+        the site sync leaves out RCS directories - the version history of
+        configuration files is host local and often readable by root only (#20)
+        """
+        from mwstools_backend.remote import RunConfig
+
+        rsync_cmd = self.get_rsync_cmd(RunConfig(timeout=30, update=True))
+        self.assertIn("--exclude=RCS/", rsync_cmd)
+
+    def testSiteSyncDeleteIsOptional(self):
+        """
+        the site sync never deletes on the target by default -
+        a backup must not lose files by a sync (#21)
+        """
+        from mwstools_backend.remote import RunConfig
+
+        rsync_cmd = self.get_rsync_cmd(RunConfig(timeout=30, update=True))
+        self.assertNotIn("--delete", rsync_cmd)
+        rsync_cmd = self.get_rsync_cmd(RunConfig(timeout=30, update=True, delete=True))
+        self.assertIn(" --delete ", rsync_cmd)
+        self.assertIn("--exclude=RCS/", rsync_cmd)

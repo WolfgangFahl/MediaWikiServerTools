@@ -220,6 +220,8 @@ class RunConfig:
     )
     # options for rsync and sudo viatemp
     update: bool = False  # update: Force update even if sentinel_file exists
+    # delete: let rsync remove target files that are gone on the source (#21)
+    delete: bool = False
     uid: Optional[int] = None  # User ID for ownership
     gid: Optional[int] = None  # Group ID for ownership
     do_mkdir: bool = True  # Whether to create directory if missing
@@ -566,7 +568,10 @@ class Remote:
             # RCS directories hold the host local version history of
             # configuration files, often readable by root only - they are
             # not part of a copy (#20)
-            rsync_cmd = f"rsync -avz --no-perms --omit-dir-times --exclude=RCS/ --timeout={timeout} {source_path}/* {target_path}"
+            # deleting on the target is optional - by default a sync never
+            # removes files of a copy (#21)
+            delete_option = " --delete" if run_config and run_config.delete else ""
+            rsync_cmd = f"rsync -avz{delete_option} --no-perms --omit-dir-times --exclude=RCS/ --timeout={timeout} {source_path}/* {target_path}"
             print(f"⚙️ {rsync_cmd}")
             proc = self.run(rsync_cmd, run_config=run_config)
 

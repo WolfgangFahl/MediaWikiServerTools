@@ -193,6 +193,7 @@ class TransferTask:
             run_config = RunConfig(
                 timeout=self.timeout,
                 update=self.force or self.update,
+                delete=bool(getattr(self.args, "delete", False)),
                 do_log=self.debug,
                 debug=self.debug,
                 do_mkdir=True,
@@ -1054,6 +1055,11 @@ class TransferSiteCmd(BaseCmd):
             "--transfer-site",
             action="store_true",
             help="rsync site directory including images",
+        )
+        parser.add_argument(
+            "--delete",
+            action="store_true",
+            help="let the site sync remove files on the target that no longer exist on the source - default: never delete",
         )
         parser.add_argument(
             "-ls",
