@@ -1,0 +1,25 @@
+# wikisync endpoints - copy to ~/.sync_wiki/endpoints.yaml and adapt
+# keep the real file local: it names hosts and paths
+endpoints:
+  # a MediaWiki 1.39 farm that selects the site by SERVER_NAME
+  prod:
+    wiki_id: prod            # wikiId in ~/.mediawiki-japi
+    host: wikihost.example.com
+    mw_root: /var/www/mediawiki/code
+    site_env: SERVER_NAME
+    site: wiki.example.com
+    use_run_php: false       # 1.39: maintenance/<Script>.php
+    sudo_user: www-data
+    image_dir: /var/www/mediawiki/sites/wiki.example.com/images
+    smw: true
+  # the same site on a MediaWiki 1.43 farm that selects it by WIKI_SITE
+  prod143:
+    wiki_id: prod143
+    host: wikihost.example.com
+    mw_root: /var/www/mediawiki/code143
+    site_env: WIKI_SITE
+    site: wiki.example.com
+    use_run_php: true        # 1.40+: maintenance/run.php <Script>
+    sudo_user: www-data
+    image_dir: /var/www/mediawiki/sites/wiki.example.com/images
+    smw: true

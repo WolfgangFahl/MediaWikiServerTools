@@ -5,6 +5,7 @@ Created on 2026-03-28
 """
 
 from dataclasses import dataclass
+
 import mwstools_backend
 
 
@@ -18,7 +19,7 @@ class Version(object):
     description = "MediaWiki Server Management System - Apache Site management, SQL backups, cron-based backups "
     version = mwstools_backend.__version__
     date = "2022-11-16"
-    updated = "2026-11-24"
+    updated = "2026-12-04"
     authors = "Wolfgang Fahl"
     doc_url = "https://wiki.bitplan.com/index.php/MediaWikiServerTools"
     chat_url = "https://github.com/WolfgangFahl/MediaWikiServerTools/discussions"

@@ -71,3 +71,4 @@ test = [
 tsite = "mwstools_backend.tsite:main"
 sqlbackup = "mwstools_backend.sql_backup:main"
 cronbackup = "mwstools_backend.cron_backup:main"
+wikisync = "mwstools_backend.wiki_sync:main"
