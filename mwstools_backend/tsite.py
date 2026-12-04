@@ -273,6 +273,13 @@ class TransferTask:
     def get_wiki_sql(self):
         wiki = self.wiki_site
         wiki.configure_of_settings()
+        # --database names the database to transfer instead of the
+        # $wgDBname of LocalSettings.php - e.g. the database of a
+        # side by side code tree that is set in another settings file
+        database = getattr(self.args, "database", None)
+        if database:
+            wiki.database_setting = database
+            wiki.database = database
         self.source_base_path = f"{self.source.sql_backup_path}/today/"
         self.target_base_path = f"{self.target.sql_backup_path}/today/"
         self.source_backup_path = (
@@ -1083,6 +1090,11 @@ class TransferSiteCmd(BaseCmd):
             help="specify the alias website hostname to use e.g. for backup sites",
         )
         parser.add_argument("-cn", "--container", help="specify the container name")
+        parser.add_argument(
+            "-db",
+            "--database",
+            help="specify the database to transfer - default: $wgDBname of the LocalSettings.php of the site",
+        )
 
         parser.add_argument("-s", "--source", help="specify the source server")
         parser.add_argument("-t", "--target", help="specify the target server")

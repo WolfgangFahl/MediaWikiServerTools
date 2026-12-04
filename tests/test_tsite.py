@@ -147,3 +147,27 @@ class TestTsite(Basetest):
         rsync_cmd = self.get_rsync_cmd(RunConfig(timeout=30, update=True, delete=True))
         self.assertIn(" --delete ", rsync_cmd)
         self.assertIn("--exclude=RCS/", rsync_cmd)
+
+    def testDatabaseOption(self):
+        """
+        --database names the database to transfer instead of
+        the $wgDBname of LocalSettings.php
+        """
+        task = self.get_task(database_setting="wiki")
+        task.args = SimpleNamespace(update=False, database="wiki143")
+        wiki = task.get_wiki_sql()
+        self.assertEqual("wiki143", wiki.database_setting)
+        self.assertEqual("wiki143", wiki.database)
+        self.assertEqual(
+            "/var/backup/sqlbackup/today/wiki143_full.sql", task.source_backup_path
+        )
+        self.assertEqual(
+            "/var/backup/sqlbackup/today/wiki143_full.sql", task.target_backup_path
+        )
+        # without the option the setting of LocalSettings.php is kept
+        task = self.get_task(database_setting="wiki")
+        wiki = task.get_wiki_sql()
+        self.assertEqual("wiki", wiki.database_setting)
+        self.assertEqual(
+            "/var/backup/sqlbackup/today/wiki_full.sql", task.source_backup_path
+        )
