@@ -692,15 +692,18 @@ class WikiSync:
             key = (ns, name.replace(" ", "_"))
             want = info.latest(title)
             got = latest.get(key)
-            # dump sha1 is base36 like rev_sha1
+            # dump sha1 is base36 like rev_sha1; the target may carry a newer
+            # revision with the same content e.g. the null revision of an image upload
             ok = (
                 got is not None
-                and got[0] == mw_timestamp(want.timestamp)
+                and got[0] >= mw_timestamp(want.timestamp)
                 and (want.sha1 is None or got[1] == want.sha1)
             )
             if not ok:
                 failures += 1
                 print(f"[VERIFY] ❌ {title}: dump {want.timestamp} target {got}")
+            elif got[0] != mw_timestamp(want.timestamp):
+                print(f"[VERIFY] ✅ {title}: same content, newer revision {got[0]}")
         print(
             f"[VERIFY] {len(info.pages) - failures}/{len(info.pages)} pages carry the "
             f"dump's latest revision"
@@ -790,6 +793,10 @@ def main(argv=None) -> int:
         rc = sync.apply_moves(delta)
     if rc == 0 and args.do_import:
         rc = sync.import_dump(updates=args.refresh)
+        if rc == 0:
+            # the import commits the window, whatever the later steps report
+            end = until if args.dump else state.get("pending_end", until)
+            sync.save_state({"last_sync": end})
     if rc == 0 and args.apply_log and delta:
         rc = sync.apply_deletes(delta)
     if rc == 0 and args.refresh:
@@ -798,9 +805,6 @@ def main(argv=None) -> int:
         rc = sync.images(delta, args.images)
     if rc == 0 and args.verify:
         rc = sync.verify(info)
-    if rc == 0 and args.do_import:
-        end = until if args.dump else state.get("pending_end", until)
-        sync.save_state({"last_sync": end})
     print("[OK] wikisync done" if rc == 0 else f"[FAILED] exit code {rc}")
     return rc
 
