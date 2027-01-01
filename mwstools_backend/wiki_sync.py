@@ -77,6 +77,9 @@ class Endpoint:
     image_dir: Optional[str] = None
     smw: bool = False
     tmp_dir: str = "/tmp"
+    # docker container that holds the MediaWiki tree e.g. of a Canasta wiki;
+    # maintenance commands then run by docker exec on the host
+    container: Optional[str] = None
 
     @classmethod
     def of_dict(cls, name: str, d: dict) -> "Endpoint":
@@ -100,6 +103,14 @@ class Endpoint:
         parts.append("php")
         return " ".join(parts)
 
+    def wrap(self, cmd: str) -> str:
+        """
+        the command as run on the host: inside the container if there is one
+        """
+        if self.container:
+            cmd = f"docker exec -i {shlex.quote(self.container)} bash -c {shlex.quote(cmd)}"
+        return cmd
+
     def maint_cmd(self, script: str, args: List[str] = None) -> str:
         """
         the shell command to run a core maintenance script
@@ -115,7 +126,7 @@ class Endpoint:
             script_part = f"maintenance/{script}.php"
         quoted = " ".join(shlex.quote(a) for a in args)
         cmd = f"{self.php_prefix()} {script_part} {quoted}".rstrip()
-        return cmd
+        return self.wrap(cmd)
 
     def script_cmd(self, path: str, args: List[str] = None) -> str:
         """
@@ -123,7 +134,7 @@ class Endpoint:
         """
         args = args or []
         quoted = " ".join(shlex.quote(a) for a in args)
-        return f"{self.php_prefix()} {shlex.quote(path)} {quoted}".rstrip()
+        return self.wrap(f"{self.php_prefix()} {shlex.quote(path)} {quoted}".rstrip())
 
 
 @dataclass

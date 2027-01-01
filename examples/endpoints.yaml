@@ -23,3 +23,12 @@ endpoints:
     sudo_user: www-data
     image_dir: /var/www/mediawiki/sites/wiki.example.com/images
     smw: true
+  # a wiki in a docker container e.g. Canasta: commands run by docker exec
+  canasta:
+    wiki_id: canasta
+    host: wikihost.example.com
+    container: mywiki-web-1
+    mw_root: /var/www/mediawiki/w
+    use_run_php: true
+    image_dir: /home/user/canasta/mywiki/images   # path on the host
+    smw: true

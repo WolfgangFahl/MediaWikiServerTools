@@ -205,6 +205,23 @@ class TestWikiSync(Basetest):
             plain.maint_cmd("initSiteStats", ["--update"]),
         )
 
+    def test_container(self):
+        """
+        an endpoint in a docker container runs its commands by docker exec
+        """
+        ep = Endpoint(
+            name="canasta",
+            host="wikihost",
+            container="mywiki-web-1",
+            mw_root="/var/www/mediawiki/w",
+        )
+        cmd = ep.maint_cmd("dumpBackup", ["--quiet"])
+        self.assertEqual(
+            "docker exec -i mywiki-web-1 bash -c "
+            "'cd /var/www/mediawiki/w && env php maintenance/run.php dumpBackup --quiet'",
+            cmd,
+        )
+
     def test_dump_range(self):
         """
         the dump uses the revision range without a page list, end exclusive
